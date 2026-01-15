@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jurnal Harian Guru - Browser Version</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-sizing: border-box;
+        }
+        
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(150px);
+            transition: transform 0.3s ease-in-out;
+            z-index: 9999;
+            font-weight: 500;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+        }
+        
+        .toast.error {
+            background: #ef4444;
+        }
+        
+        .toast.warning {
+            background: #f59e0b;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Dropdown */
+        .dropdown {
+            display: none;
+            position: absolute;
+            z-index: 100;
+        }
+        
+        .dropdown.show {
+            display: block;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        /* Running text animation */
+        .running-text {
+            display: inline-block;
+            animation: scroll-left 35s linear infinite;
+        }
+        
+        @keyframes scroll-left {
+            0% {
+                transform: translateX(100%);
+            }
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+        
+        /* Print styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printableJournal, #printableJournal * {
+                visibility: visible;
+            }
+            #printableJournal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+        
+        /* Professional journal styles */
+        .journal-document {
+            background: white;
+            padding: 1.5cm;
+            max-width: 29.7cm;
+            margin: 0 auto 20px auto;
+            font-family: 'Times New Roman', serif;
+        }
+        
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 1cm;
+            }
+            .journal-document {
+                max-width: 100%;
+                margin-bottom: 0;
+                page-break-after: always;
+            }
+            .journal-document:last-child {
+                page-break-after: auto;
+            }
+        }
+        
+        .journal-document h1 {
+            text-align: center;
+            font-weight: bold;
+            font-size: 16pt;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+        
+        .journal-identity {
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+        
+        .journal-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        .journal-table th {
+            background-color: #ADD8E6;
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 11pt;
+        }
+        
+        .journal-table td {
+            border: 1px solid #000;
+            padding: 8px;
+            min-height: 40px;
+            font-size: 10pt;
+        }
+        
+        .journal-table .col-no {
+            width: 3%;
+            text-align: center;
+        }
+        
+        .journal-table .col-date {
+            width: 10%;
+        }
+        
+        .journal-table .col-class {
+            width: 5%;
+            text-align: center;
+        }
+        
+        .journal-table .col-hour {
+            width: 5%;
+            text-align: center;
+        }
+        
+        .journal-table .col-material {
+            width: 15%;
+        }
+        
+        .journal-table .col-activity {
+            width: 30%;
+        }
+        
+        .journal-table .col-assessment {
+            width: 15%;
+        }
+        
+        .journal-table .col-attendance {
+            width: 3%;
+            text-align: center;
+        }
+        
+        .attendance-header {
+            text-align: center;
+        }
+        
+        /* Glass morphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Pulse animation */
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Backup reminder */
+        .backup-reminder {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            z-index: 9998;
+            max-width: 320px;
+            animation: slideInRight 0.5s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="min-h-full flex flex-col"><!-- Toast Notification -->
+   <div id="toast" class="toast">
+    <p id="toastMessage" class="font-medium">✓ Data tersimpan!</p>
+   </div><!-- Backup Reminder (Hidden by default) -->
+   <div id="backupReminder" style="display: none;" class="backup-reminder">
+    <div class="flex items-start gap-3">
+     <div class="text-3xl">
+      ⚠️
+     </div>
+     <div class="flex-1">
+      <h3 class="font-bold text-lg mb-1">Waktunya Backup!</h3>
+      <p class="text-sm mb-3 opacity-90">Anda sudah punya <span id="reminderCount" class="font-bold"></span> jurnal. Jangan lupa backup data!</p>
+      <div class="flex gap-2"><button id="backupNowBtn" class="bg-white text-orange-600 px-3 py-1 rounded-lg text-sm font-semibold hover:bg-orange-50 transition"> Backup Sekarang </button> <button id="remindLaterBtn" class="bg-orange-800 text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-orange-900 transition"> Nanti </button>
+      </div>
+     </div>
+    </div>
+   </div><!-- Running Text -->
+   <div class="bg-gradient-to-r from-yellow-400 via-yellow-300 to-yellow-400 text-gray-800 py-2 overflow-hidden">
+    <div class="running-text whitespace-nowrap font-semibold text-sm">
+     🌐 JURNAL HARIAN GURU - BROWSER VERSION • Data Tersimpan di Browser • Bisa Dipakai Tanpa Login • BACKUP BERKALA! • aplikasi didesain oleh cikguujunid • GRATIS, DILARANG MEMPERJUALBELIKAN! • 🌐
+    </div>
+   </div><!-- Header -->
+   <header class="bg-white shadow-lg">
+    <div class="container mx-auto px-4 py-6">
+     <h1 class="text-4xl font-bold text-center bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">📚 Jurnal Harian Guru</h1>
+     <p class="text-center text-gray-600 mt-2 font-medium">Browser Version - Data Tersimpan di Browser Anda</p>
+     <div class="text-center mt-3"><span class="inline-block bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg text-sm font-semibold border border-yellow-300"> ⚠️ Penting: Backup data secara berkala untuk menghindari kehilangan data </span>
+     </div>
+    </div>
+   </header><!-- Navigation Menu -->
+   <nav class="bg-white shadow-md border-b-2 border-purple-200">
+    <div class="container mx-auto px-4 py-3 flex justify-center flex-wrap gap-3">
+     <div class="relative"><button id="rekapBtn" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition duration-300 font-medium shadow-md flex items-center gap-2"> 📋 Rekap Harian </button>
+      <div id="rekapDropdown" class="dropdown bg-white shadow-xl rounded-lg mt-2 w-64 border border-gray-200">
+       <div class="p-4">
+        <h3 class="text-gray-800 font-semibold mb-3 text-sm">Pilih Kelas:</h3>
+        <div id="rekapClassList" class="space-y-2">
+         <p class="text-gray-500 text-sm">Belum ada jurnal tersimpan</p>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="relative"><button id="rekapBulananBtn" class="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition duration-300 font-medium shadow-md flex items-center gap-2"> 📊 Rekap Bulanan </button>
+      <div id="rekapBulananDropdown" class="dropdown bg-white shadow-xl rounded-lg mt-2 w-64 border border-gray-200">
+       <div class="p-4">
+        <h3 class="text-gray-800 font-semibold mb-3 text-sm">Pilih Kelas:</h3>
+        <div id="rekapBulananClassList" class="space-y-2">
+         <p class="text-gray-500 text-sm">Belum ada jurnal tersimpan</p>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="relative"><button id="exportBtn" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition duration-300 font-medium shadow-md flex items-center gap-2"> 📄 Export &amp; Print </button>
+      <div id="exportDropdown" class="dropdown bg-white shadow-xl rounded-lg mt-2 w-64 border border-gray-200">
+       <div class="p-4">
+        <h3 class="text-gray-800 font-semibold mb-3 text-sm">Pilih Kelas:</h3>
+        <div id="exportClassList" class="space-y-2">
+         <p class="text-gray-500 text-sm">Belum ada jurnal tersimpan</p>
+        </div>
+       </div>
+      </div>
+     </div><button id="backupBtn" class="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition duration-300 font-medium shadow-md flex items-center gap-2"> 💾 Backup Data </button> <button id="restoreBtn" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition duration-300 font-medium shadow-md flex items-center gap-2"> 📂 Restore Data </button> <button id="resetAllBtn" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition duration-300 font-medium shadow-md flex items-center gap-2"> 🗑️ Reset Semua </button>
+    </div>
+   </nav><!-- Export Options Modal -->
+   <div id="exportModal" class="modal">
+    <div class="modal-content">
+     <h2 class="text-2xl font-bold mb-4 text-gray-800">📄 Export Jurnal Mengajar</h2>
+     <p class="mb-6 text-gray-600">Kelas: <span id="selectedExportClass" class="font-bold text-purple-600"></span></p>
+     <div class="space-y-3"><button id="backToFormFromExportBtn" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2"> ← Kembali ke Form </button> <button id="previewBtn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2"> 👁️ Preview Dokumen </button> <button id="printBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2"> 🖨️ Print </button> <button id="exportPdfBtn" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2"> 📥 Export PDF </button> <button id="closeModalBtn" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-3 px-4 rounded-lg transition duration-300"> Batal </button>
+     </div>
+    </div>
+   </div><!-- Preview Modal -->
+   <div id="previewModal" class="modal">
+    <div class="modal-content" style="max-width: 95%; max-height: 90%; overflow-y: auto;">
+     <div class="flex justify-between items-center mb-4 sticky top-0 bg-white pb-3 border-b">
+      <h2 class="text-2xl font-bold text-gray-800">👁️ Preview Jurnal Mengajar</h2><button id="closePreviewBtn" class="text-gray-500 hover:text-gray-700 text-2xl font-bold"> × </button>
+     </div>
+     <div id="previewContent" class="border border-gray-300 p-4 bg-white"></div>
+    </div>
+   </div><!-- Monthly Recap Modal -->
+   <div id="monthlyModal" class="modal">
+    <div class="modal-content" style="max-width: 95%; max-height: 90%; overflow-y: auto;">
+     <div class="flex justify-between items-center mb-4 sticky top-0 bg-white pb-3 border-b">
+      <h2 class="text-2xl font-bold text-gray-800">📊 Rekap Bulanan - <span id="selectedMonthlyClass"></span></h2><button id="closeMonthlyBtn" class="text-gray-500 hover:text-gray-700 text-2xl font-bold"> × </button>
+     </div>
+     <div class="mb-4"><label for="monthSelect" class="block text-gray-700 font-semibold mb-2">Filter Bulan:</label> <select id="monthSelect" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"> <option value="">Semua Bulan</option> </select>
+     </div>
+     <div id="monthlyContent" class="border border-gray-300 p-4 bg-white rounded-lg"></div>
+     <div class="mt-4 flex gap-3"><button id="exportMonthlyPdfBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2"> 📥 Export PDF </button> <button id="backToFormFromMonthlyBtn" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300"> Kembali </button>
+     </div>
+    </div>
+   </div><!-- Restore Modal -->
+   <div id="restoreModal" class="modal">
+    <div class="modal-content">
+     <h2 class="text-2xl font-bold mb-4 text-gray-800">📂 Restore Data dari Backup</h2>
+     <p class="mb-4 text-gray-600">Pilih file backup JSON yang sudah Anda download sebelumnya.</p>
+     <div class="mb-4 p-4 bg-yellow-50 border border-yellow-300 rounded-lg">
+      <p class="text-sm text-yellow-800">⚠️ <strong>Perhatian:</strong> Restore akan <strong>mengganti semua data</strong> yang ada saat ini dengan data dari backup.</p>
+     </div><input type="file" id="restoreFileInput" accept=".json" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg mb-4">
+     <div class="space-y-3"><button id="restoreConfirmBtn" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-medium py-3 px-4 rounded-lg transition duration-300"> 📂 Restore Data </button> <button id="closeRestoreBtn" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-3 px-4 rounded-lg transition duration-300"> Batal </button>
+     </div>
+    </div>
+   </div><!-- Hidden printable journal template -->
+   <div id="printableJournal" style="display: none;"></div><!-- Hidden file input for restore --> <input type="file" id="hiddenFileInput" accept=".json" style="display: none;"> <!-- Main Content -->
+   <main class="flex-grow container mx-auto px-4 py-8"><!-- Rekap View (Hidden by default) -->
+    <div id="rekapView" class="hidden glass rounded-2xl shadow-2xl p-6 mx-auto mb-8" style="max-width: 1200px;">
+     <div class="flex justify-between items-center mb-6">
+      <h2 class="text-3xl font-bold text-gray-800">📋 Rekap Jurnal Kelas <span id="selectedClass" class="text-purple-600"></span></h2>
+      <div class="flex gap-2"><button id="backToFormBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg transition duration-300 flex items-center gap-2 font-medium"> ← Kembali </button> <button id="closeRekapBtn" class="text-gray-500 hover:text-gray-700 text-2xl font-bold px-3"> × </button>
+      </div>
+     </div>
+     <div class="overflow-x-auto" id="rekapContent"><!-- Content will be generated dynamically -->
+     </div>
+    </div><!-- Journal Form -->
+    <div id="journalForm" class="glass rounded-2xl shadow-2xl p-8 max-w-3xl mx-auto"><!-- Data Status Indicator -->
+     <div class="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-300 rounded-xl flex items-center justify-between">
+      <div class="flex items-center gap-3">
+       <div class="bg-blue-500 rounded-full p-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewbox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+       </div>
+       <div><span class="text-blue-800 font-bold text-lg">💻 Data Tersimpan di Browser</span>
+        <p class="text-blue-600 text-sm">Backup berkala untuk keamanan data</p>
+       </div>
+      </div>
+      <div class="text-right"><span id="journalCount" class="text-blue-700 text-2xl font-bold">0</span>
+       <p class="text-blue-600 text-xs">jurnal</p>
+      </div>
+     </div><!-- School Identity Form -->
+     <div id="schoolIdentityForm" class="mb-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-300">
+      <h3 class="text-xl font-bold text-gray-800 mb-2 flex items-center gap-2">🏫 Informasi Satuan Pendidikan</h3>
+      <p class="text-sm text-gray-600 mb-4">Isi sekali untuk setiap kelas, data akan tersimpan otomatis</p>
+      <div class="space-y-4">
+       <div class="form-group"><label for="schoolName" class="block text-gray-700 font-semibold mb-2">Satuan Pendidikan</label> <input type="text" id="schoolName" name="schoolName" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Contoh: SD Negeri 008 Purnama">
+       </div>
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="form-group"><label for="semester" class="block text-gray-700 font-semibold mb-2">Semester</label> <select id="semester" name="semester" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"> <option value="" disabled selected>Pilih Semester</option> <option value="Ganjil">Ganjil</option> <option value="Genap">Genap</option> </select>
+        </div>
+        <div class="form-group"><label for="academicYear" class="block text-gray-700 font-semibold mb-2">Tahun Pelajaran</label> <input type="text" id="academicYear" name="academicYear" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Contoh: 2024/2025">
+        </div>
+       </div><!-- Signature Information -->
+       <div class="border-t-2 border-blue-300 pt-4 mt-4">
+        <h4 class="text-md font-bold text-gray-800 mb-3">✍️ Informasi Tanda Tangan</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+         <div class="space-y-3">
+          <h5 class="text-sm font-semibold text-gray-700">Kepala Sekolah:</h5>
+          <div class="form-group"><label for="principalName" class="block text-gray-700 text-sm mb-1">Nama</label> <input type="text" id="principalName" name="principalName" required class="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Nama lengkap">
+          </div>
+          <div class="form-group"><label for="principalNip" class="block text-gray-700 text-sm mb-1">NIP</label> <input type="text" id="principalNip" name="principalNip" required class="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="NIP">
+          </div>
+         </div>
+         <div class="space-y-3">
+          <h5 class="text-sm font-semibold text-gray-700">Guru Kelas:</h5>
+          <div class="form-group"><label for="teacherName" class="block text-gray-700 text-sm mb-1">Nama</label> <input type="text" id="teacherName" name="teacherName" required class="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Nama lengkap">
+          </div>
+          <div class="form-group"><label for="teacherNip" class="block text-gray-700 text-sm mb-1">NIP</label> <input type="text" id="teacherNip" name="teacherNip" required class="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="NIP">
+          </div>
+         </div>
+        </div>
+        <div class="form-group mt-3"><label for="signatureCity" class="block text-gray-700 text-sm mb-1">Nama Kota (untuk tanda tangan)</label> <input type="text" id="signatureCity" name="signatureCity" required class="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: Pekanbaru">
+        </div>
+       </div>
+       <div class="form-group"><button type="button" id="resetIdentityBtn" class="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2"> 🔄 Reset Informasi Kelas Ini </button>
+       </div>
+      </div>
+     </div>
+     <form id="journalFormElement" class="space-y-5"><!-- Class Selection -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+       <div class="form-group"><label for="class" class="block text-gray-700 font-semibold mb-2">Kelas</label> <select id="class" name="class" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"> <option value="" disabled selected>Pilih Kelas</option> <option value="1">1</option> <option value="2">2</option> <option value="3">3</option> <option value="4">4</option> <option value="5">5</option> <option value="6">6</option> </select>
+       </div>
+       <div class="form-group"><label for="rombel" class="block text-gray-700 font-semibold mb-2">Rombel</label> <select id="rombel" name="rombel" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"> <option value="" disabled selected>Pilih Rombel</option> <option value="A">A</option> <option value="B">B</option> <option value="C">C</option> <option value="D">D</option> <option value="E">E</option> <option value="F">F</option> </select>
+       </div>
+      </div><!-- Date -->
+      <div class="form-group"><label for="date" class="block text-gray-700 font-semibold mb-2">📅 Hari/Tanggal</label> <input type="date" id="date" name="date" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+      </div><!-- Jam ke -->
+      <div class="form-group"><label class="block text-gray-700 font-semibold mb-2">⏰ Jam ke-</label>
+       <div class="grid grid-cols-6 gap-3">
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour1" name="hours" value="1" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour1" class="ml-2 text-sm text-gray-700 font-medium">1</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour2" name="hours" value="2" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour2" class="ml-2 text-sm text-gray-700 font-medium">2</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour3" name="hours" value="3" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour3" class="ml-2 text-sm text-gray-700 font-medium">3</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour4" name="hours" value="4" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour4" class="ml-2 text-sm text-gray-700 font-medium">4</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour5" name="hours" value="5" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour5" class="ml-2 text-sm text-gray-700 font-medium">5</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour6" name="hours" value="6" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour6" class="ml-2 text-sm text-gray-700 font-medium">6</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour7" name="hours" value="7" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour7" class="ml-2 text-sm text-gray-700 font-medium">7</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour8" name="hours" value="8" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour8" class="ml-2 text-sm text-gray-700 font-medium">8</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour9" name="hours" value="9" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour9" class="ml-2 text-sm text-gray-700 font-medium">9</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour10" name="hours" value="10" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour10" class="ml-2 text-sm text-gray-700 font-medium">10</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour11" name="hours" value="11" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour11" class="ml-2 text-sm text-gray-700 font-medium">11</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-2 rounded-lg"><input type="checkbox" id="hour12" name="hours" value="12" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="hour12" class="ml-2 text-sm text-gray-700 font-medium">12</label>
+        </div>
+       </div>
+      </div><!-- Subject -->
+      <div class="form-group"><label for="subject" class="block text-gray-700 font-semibold mb-2">📖 Mata Pelajaran</label> <select id="subject" name="subject" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"> <option value="" disabled selected>Pilih Mata Pelajaran</option> <option value="Pendidikan Agama Islam dan Budi Pekerti">Pendidikan Agama Islam dan Budi Pekerti</option> <option value="P. Pancasila">P. Pancasila</option> <option value="Bahasa Indonesia">Bahasa Indonesia</option> <option value="Bahasa Inggris">Bahasa Inggris</option> <option value="Matematika">Matematika</option> <option value="IPAS">IPAS</option> <option value="PJOK">PJOK</option> <option value="Seni Rupa">Seni Rupa</option> <option value="Budaya Melayu Riau">Budaya Melayu Riau</option> </select>
+      </div><!-- Chapter -->
+      <div class="form-group"><label for="chapter" class="block text-gray-700 font-semibold mb-2">📑 Bab</label> <input type="text" id="chapter" name="chapter" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Contoh: Bab 3 - Ekosistem">
+      </div><!-- Main Material -->
+      <div class="form-group"><label for="material" class="block text-gray-700 font-semibold mb-2">📚 Materi Pokok</label> <input type="text" id="material" name="material" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Masukkan materi pokok pembelajaran">
+       <p class="text-sm text-purple-600 mt-2 font-medium">💡 Kegiatan Pembelajaran akan dibuat otomatis oleh AI</p>
+      </div><!-- Auto-generated Learning Activities Preview -->
+      <div id="activitiesPreview" class="form-group hidden"><label class="block text-gray-700 font-semibold mb-2">✨ Kegiatan Pembelajaran (AI Generated)</label>
+       <div class="w-full px-4 py-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-lg">
+        <p id="activitiesText" class="text-gray-800 leading-relaxed"></p>
+       </div>
+      </div><!-- Learning Activities - Auto-generated (Hidden) --> <input type="hidden" id="activities" name="activities"> <!-- Assessment -->
+      <div class="form-group"><label for="assessment" class="block text-gray-700 font-semibold mb-2">📝 Penilaian Pembelajaran</label> <textarea id="assessment" name="assessment" rows="3" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Contoh: Tes tertulis, observasi, tugas"></textarea>
+      </div><!-- Attendance -->
+      <div class="form-group"><label class="block text-gray-700 font-semibold mb-2">👥 Kehadiran Peserta Didik</label>
+       <div class="grid grid-cols-3 gap-4">
+        <div><label for="sick" class="block text-sm text-gray-600 mb-1 font-medium">Sakit (S)</label> <input type="number" id="sick" name="sick" min="0" value="0" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+        <div><label for="permit" class="block text-sm text-gray-600 mb-1 font-medium">Izin (I)</label> <input type="number" id="permit" name="permit" min="0" value="0" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+        <div><label for="absent" class="block text-sm text-gray-600 mb-1 font-medium">Alpa (A)</label> <input type="number" id="absent" name="absent" min="0" value="0" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+       </div>
+      </div><!-- Status -->
+      <div class="form-group"><label class="block text-gray-700 font-semibold mb-2">✅ Status</label>
+       <div class="space-y-3">
+        <div class="flex items-center bg-gray-50 p-3 rounded-lg"><input type="radio" id="completed" name="status" value="Selesai" required class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="completed" class="ml-3 text-gray-700 font-medium">Selesai</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-3 rounded-lg"><input type="radio" id="incomplete" name="status" value="Belum Selesai" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="incomplete" class="ml-3 text-gray-700 font-medium">Belum Selesai</label>
+        </div>
+        <div class="flex items-center bg-gray-50 p-3 rounded-lg"><input type="radio" id="repeat" name="status" value="Perlu Pengulangan" class="h-4 w-4 text-purple-600 focus:ring-purple-500"> <label for="repeat" class="ml-3 text-gray-700 font-medium">Perlu Pengulangan</label>
+        </div>
+       </div>
+      </div><!-- Submit Button -->
+      <div class="form-group pt-4"><button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-4 px-6 rounded-xl transition duration-300 focus:outline-none focus:ring-4 focus:ring-purple-300 text-lg shadow-lg"> 💾 Simpan Jurnal </button>
+      </div>
+     </form>
+    </div>
+   </main><!-- Footer -->
+   <footer class="bg-white shadow-lg mt-8">
+    <div class="container mx-auto px-4 py-6 text-center">
+     <p class="text-gray-700 font-medium">© 2026 Jurnal Harian Guru - Browser Version</p>
+     <p class="text-sm text-gray-500 mt-1">Data Tersimpan di Browser | Dibuat oleh cikguujunid</p>
+    </div>
+   </footer>
+  </div>
+  <script>
+        // Global variables
+        let allJournalData = [];
+        let currentExportClass = '';
+        let currentMonthlyClass = '';
+        const STORAGE_KEY = 'journalHarianGuru';
+        const LAST_BACKUP_KEY = 'journalLastBackup';
+
+        // Load data from localStorage
+        function loadDataFromStorage() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    allJournalData = JSON.parse(stored);
+                    updateUI();
+                    checkBackupReminder();
+                }
+            } catch (error) {
+                showToast('❌ Error loading data from storage', 'error');
+            }
+        }
+
+        // Save data to localStorage
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(allJournalData));
+                updateUI();
+            } catch (error) {
+                showToast('❌ Error saving data to storage', 'error');
+            }
+        }
+
+        // Initialize app on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDataFromStorage();
+            initializeEventListeners();
+            
+            const today = new Date();
+            document.getElementById('date').value = today.toISOString().substr(0, 10);
+        });
+
+        // Check if backup reminder should be shown
+        function checkBackupReminder() {
+            const count = allJournalData.length;
+            const lastBackup = localStorage.getItem(LAST_BACKUP_KEY);
+            const lastBackupDate = lastBackup ? new Date(lastBackup) : null;
+            const daysSinceBackup = lastBackupDate ? (Date.now() - lastBackupDate.getTime()) / (1000 * 60 * 60 * 24) : 999;
+            
+            // Show reminder if: 
+            // 1. Have data (count > 0)
+            // 2. Every 10 journals OR 7 days since last backup
+            if (count > 0 && (count % 10 === 0 || daysSinceBackup >= 7)) {
+                showBackupReminder();
+            }
+        }
+
+        // Show backup reminder
+        function showBackupReminder() {
+            const reminder = document.getElementById('backupReminder');
+            const reminderCount = document.getElementById('reminderCount');
+            reminderCount.textContent = allJournalData.length;
+            reminder.style.display = 'block';
+            
+            setTimeout(() => {
+                reminder.style.display = 'none';
+            }, 15000);
+        }
+
+        // Update UI based on data
+        function updateUI() {
+            updateJournalCount();
+            updateRekapDropdown();
+            updateRekapBulananDropdown();
+            updateExportDropdown();
+            checkSchoolIdentity();
+        }
+
+        // Update journal count indicator
+        function updateJournalCount() {
+            const count = allJournalData.length;
+            const countElement = document.getElementById('journalCount');
+            countElement.textContent = count;
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toast.className = 'toast';
+            if (type === 'error') {
+                toast.classList.add('error');
+            } else if (type === 'warning') {
+                toast.classList.add('warning');
+            }
+            
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // AI-powered learning activities generator
+        function generateLearningActivity(material, classLevel) {
+            material = material.trim();
+            const materialLower = material.toLowerCase();
+            
+            const templates = {
+                'makhluk hidup|hayati|tumbuhan|hewan|ekosistem|alam': 
+                    'Murid mengamati berbagai jenis makhluk hidup, mengelompokkannya, dan menjelaskan manfaatnya bagi kehidupan.',
+                'energi|cahaya|panas|listrik|bunyi': 
+                    'Murid melakukan percobaan sederhana, mengamati perubahan yang terjadi, dan menyimpulkan sumber serta manfaat energi.',
+                'gaya|gerak|magnet': 
+                    'Murid melakukan eksperimen tentang gaya, mengamati pengaruhnya terhadap benda, dan mendiskusikan hasil pengamatan.',
+                'air|udara|tanah|bumi': 
+                    'Murid mengidentifikasi sifat-sifat benda, melakukan pengamatan langsung, dan menjelaskan pemanfaatannya.',
+                'daur|siklus': 
+                    'Murid mengamati tahapan dalam siklus, membuat diagram sederhana, dan menjelaskan prosesnya kepada teman.',
+                'penjumlahan|pengurangan|perkalian|pembagian|operasi hitung': 
+                    'Murid berlatih menyelesaikan soal operasi hitung, berdiskusi tentang cara penyelesaian, dan mengerjakan latihan mandiri.',
+                'pecahan|desimal': 
+                    'Murid memahami konsep pecahan melalui media konkret, berlatih mengubah bentuk, dan menyelesaikan soal cerita.',
+                'geometri|bangun|bentuk|segi': 
+                    'Murid mengidentifikasi berbagai bangun, mengukur sisi dan sudutnya, dan menghitung luas atau kelilingnya.',
+                'pengukuran|satuan|panjang|berat|waktu': 
+                    'Murid melakukan pengukuran menggunakan alat ukur, membandingkan hasil, dan mengubah satuan ukuran.',
+                'bilangan|angka': 
+                    'Murid membaca dan menulis bilangan, mengurutkannya, dan menyelesaikan soal yang berkaitan dengan bilangan.',
+                'puisi|pantun|sajak': 
+                    'Murid membaca contoh puisi, mengidentifikasi ciri-cirinya, dan mencoba membuat karya sendiri.',
+                'cerita|dongeng|fabel|legenda': 
+                    'Murid membaca cerita, mengidentifikasi tokoh dan pesan moral, dan menceritakan kembali dengan bahasa sendiri.',
+                'kalimat|paragraf|karangan': 
+                    'Murid menyusun kalimat efektif, mengembangkannya menjadi paragraf, dan menulis karangan sederhana.',
+                'kata|kosakata|sinonim|antonim': 
+                    'Murid mempelajari kata-kata baru, menemukan persamaan dan lawan katanya, dan menggunakannya dalam kalimat.',
+                'membaca|teks|bacaan': 
+                    'Murid membaca teks dengan lancar, menjawab pertanyaan pemahaman, dan mendiskusikan isi bacaan.',
+                'keragaman|budaya|adat|tradisi': 
+                    'Murid mengamati keragaman budaya di Indonesia, berdiskusi tentang keunikannya, dan menghargai perbedaan.',
+                'pahlawan|sejarah|kemerdekaan': 
+                    'Murid membaca kisah pahlawan, mendiskusikan perjuangannya, dan meneladani nilai-nilai kepahlawanan.',
+                'peta|wilayah|provinsi': 
+                    'Murid mengamati peta Indonesia, mengidentifikasi provinsi dan ibukotanya, dan menunjukkan lokasinya.',
+                'ekonomi|jual beli|uang': 
+                    'Murid memahami konsep ekonomi sederhana, berlatih menghitung uang, dan melakukan simulasi jual beli.',
+                'gotong royong|kerja sama|musyawarah': 
+                    'Murid mendiskusikan pentingnya gotong royong, memberikan contoh dalam kehidupan, dan mempraktikkannya.',
+                'pancasila|sila|lambang': 
+                    'Murid menghafalkan bunyi Pancasila, memahami makna setiap sila, dan menerapkannya dalam kehidupan sehari-hari.',
+                'hak|kewajiban|tanggung jawab': 
+                    'Murid mengidentifikasi hak dan kewajibannya, berdiskusi tentang penerapannya, dan berkomitmen melaksanakannya.',
+                'norma|aturan|tata tertib': 
+                    'Murid memahami pentingnya norma, mengidentifikasi aturan di lingkungan, dan mematuhinya dalam kegiatan.',
+                'gambar|lukis|mewarnai': 
+                    'Murid mengamati contoh karya seni, berlatih teknik menggambar, dan membuat karya dengan tema tertentu.',
+                'musik|lagu|menyanyi': 
+                    'Murid mendengarkan lagu, mempelajari nada dan irama, dan menyanyikannya bersama-sama dengan penuh semangat.',
+                'tari|gerak|tarian': 
+                    'Murid mengamati gerakan tari tradisional, berlatih gerakan dasar, dan menampilkannya secara sederhana.',
+                'senam|gerak|olahraga': 
+                    'Murid melakukan pemanasan, berlatih gerakan dasar, dan mempraktikkan aktivitas fisik dengan tertib.',
+                'permainan|bola|lari': 
+                    'Murid memahami aturan permainan, mempraktikkan teknik dasar, dan bermain dengan sportif.'
+            };
+            
+            for (const [pattern, activity] of Object.entries(templates)) {
+                const keywords = pattern.split('|');
+                for (const keyword of keywords) {
+                    if (materialLower.includes(keyword)) {
+                        return activity;
+                    }
+                }
+            }
+            
+            const genericTemplates = [
+                `Murid mempelajari ${material}, berdiskusi dalam kelompok kecil, dan mempresentasikan hasil pembelajaran.`,
+                `Murid mengamati materi tentang ${material}, mencatat hal penting, dan menyimpulkan inti pembelajaran.`,
+                `Murid memahami konsep ${material}, mengerjakan latihan bersama, dan menjelaskan pemahaman dengan bahasa sendiri.`,
+                `Murid membaca materi tentang ${material}, berdiskusi dengan teman, dan membuat rangkuman sederhana.`
+            ];
+            
+            const randomIndex = Math.floor(Math.random() * genericTemplates.length);
+            return genericTemplates[randomIndex];
+        }
+
+        // Format date
+        function formatDate(date) {
+            const d = new Date(date);
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = d.getFullYear();
+            
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const dayName = days[d.getDay()];
+            
+            return `${dayName}, ${day}/${month}/${year}`;
+        }
+
+        // Get month name in Indonesian
+        function getMonthName(monthIndex) {
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return months[monthIndex];
+        }
+
+        // Check school identity
+        function checkSchoolIdentity() {
+            const classValue = document.getElementById('class').value;
+            const rombel = document.getElementById('rombel').value;
+            
+            if (classValue && rombel) {
+                const fullClass = classValue + rombel;
+                const hasIdentity = allJournalData.some(j => j.class === fullClass && j.schoolName);
+                
+                const schoolIdentityForm = document.getElementById('schoolIdentityForm');
+                if (hasIdentity) {
+                    const existingData = allJournalData.find(j => j.class === fullClass && j.schoolName);
+                    if (existingData) {
+                        document.getElementById('schoolName').value = existingData.schoolName || '';
+                        document.getElementById('semester').value = existingData.semester || '';
+                        document.getElementById('academicYear').value = existingData.academicYear || '';
+                        document.getElementById('principalName').value = existingData.principalName || '';
+                        document.getElementById('principalNip').value = existingData.principalNip || '';
+                        document.getElementById('teacherName').value = existingData.teacherName || '';
+                        document.getElementById('teacherNip').value = existingData.teacherNip || '';
+                        document.getElementById('signatureCity').value = existingData.signatureCity || '';
+                    }
+                    schoolIdentityForm.style.display = 'none';
+                } else {
+                    schoolIdentityForm.style.display = 'block';
+                }
+            }
+        }
+
+        // Update rekap dropdown
+        function updateRekapDropdown() {
+            const rekapClassList = document.getElementById('rekapClassList');
+            const uniqueClasses = [...new Set(allJournalData.map(j => j.class))];
+            
+            if (uniqueClasses.length === 0) {
+                rekapClassList.innerHTML = '<p class="text-gray-500 text-sm">Belum ada jurnal tersimpan</p>';
+            } else {
+                rekapClassList.innerHTML = '';
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-3 gap-2';
+                
+                uniqueClasses.forEach(classValue => {
+                    const button = document.createElement('button');
+                    button.className = 'bg-blue-100 hover:bg-blue-200 text-blue-800 py-2 px-3 rounded-lg text-sm transition font-semibold';
+                    button.textContent = classValue.toUpperCase();
+                    button.dataset.class = classValue;
+                    
+                    button.addEventListener('click', function() {
+                        document.getElementById('selectedClass').textContent = this.textContent;
+                        document.getElementById('rekapDropdown').classList.remove('show');
+                        
+                        document.getElementById('rekapView').classList.remove('hidden');
+                        document.getElementById('journalForm').classList.add('hidden');
+                        
+                        loadRekapData(this.dataset.class);
+                    });
+                    
+                    grid.appendChild(button);
+                });
+                
+                rekapClassList.appendChild(grid);
+            }
+        }
+
+        // Update rekap bulanan dropdown
+        function updateRekapBulananDropdown() {
+            const rekapBulananClassList = document.getElementById('rekapBulananClassList');
+            const uniqueClasses = [...new Set(allJournalData.map(j => j.class))];
+            
+            if (uniqueClasses.length === 0) {
+                rekapBulananClassList.innerHTML = '<p class="text-gray-500 text-sm">Belum ada jurnal tersimpan</p>';
+            } else {
+                rekapBulananClassList.innerHTML = '';
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-3 gap-2';
+                
+                uniqueClasses.forEach(classValue => {
+                    const button = document.createElement('button');
+                    button.className = 'bg-green-100 hover:bg-green-200 text-green-800 py-2 px-3 rounded-lg text-sm transition font-semibold';
+                    button.textContent = classValue.toUpperCase();
+                    button.dataset.class = classValue;
+                    
+                    button.addEventListener('click', function() {
+                        currentMonthlyClass = this.dataset.class;
+                        document.getElementById('selectedMonthlyClass').textContent = this.textContent;
+                        document.getElementById('rekapBulananDropdown').classList.remove('show');
+                        
+                        showMonthlyRecap(this.dataset.class);
+                    });
+                    
+                    grid.appendChild(button);
+                });
+                
+                rekapBulananClassList.appendChild(grid);
+            }
+        }
+
+        // Show monthly recap
+        function showMonthlyRecap(classValue) {
+            const classData = allJournalData.filter(j => j.class === classValue);
+            
+            const monthSelect = document.getElementById('monthSelect');
+            const months = new Set();
+            
+            classData.forEach(j => {
+                const date = new Date(j.dateISO);
+                const monthYear = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                months.add(monthYear);
+            });
+            
+            monthSelect.innerHTML = '<option value="">Semua Bulan</option>';
+            [...months].sort().reverse().forEach(monthYear => {
+                const [year, month] = monthYear.split('-');
+                const monthName = getMonthName(parseInt(month) - 1);
+                const option = document.createElement('option');
+                option.value = monthYear;
+                option.textContent = `${monthName} ${year}`;
+                monthSelect.appendChild(option);
+            });
+            
+            document.getElementById('monthlyModal').classList.add('show');
+            loadMonthlyData(classValue, '');
+        }
+
+        // Load monthly data
+        function loadMonthlyData(classValue, selectedMonth) {
+            let classData = allJournalData.filter(j => j.class === classValue);
+            
+            if (selectedMonth) {
+                classData = classData.filter(j => {
+                    const date = new Date(j.dateISO);
+                    const monthYear = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                    return monthYear === selectedMonth;
+                });
+            }
+            
+            classData.sort((a, b) => new Date(a.dateISO) - new Date(b.dateISO));
+            
+            const monthGroups = {};
+            classData.forEach(j => {
+                const date = new Date(j.dateISO);
+                const monthYear = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                if (!monthGroups[monthYear]) {
+                    monthGroups[monthYear] = [];
+                }
+                monthGroups[monthYear].push(j);
+            });
+            
+            const monthlyContent = document.getElementById('monthlyContent');
+            let html = '';
+            
+            Object.keys(monthGroups).sort().reverse().forEach(monthYear => {
+                const [year, month] = monthYear.split('-');
+                const monthName = getMonthName(parseInt(month) - 1);
+                const monthData = monthGroups[monthYear];
+                
+                html += generateJournalDocument(classValue, monthData, `${monthName} ${year}`);
+            });
+            
+            monthlyContent.innerHTML = html || '<p class="text-gray-500">Tidak ada data untuk bulan yang dipilih</p>';
+        }
+
+        // Update export dropdown
+        function updateExportDropdown() {
+            const exportClassList = document.getElementById('exportClassList');
+            const uniqueClasses = [...new Set(allJournalData.map(j => j.class))];
+            
+            if (uniqueClasses.length === 0) {
+                exportClassList.innerHTML = '<p class="text-gray-500 text-sm">Belum ada jurnal tersimpan</p>';
+            } else {
+                exportClassList.innerHTML = '';
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-3 gap-2';
+                
+                uniqueClasses.forEach(classValue => {
+                    const button = document.createElement('button');
+                    button.className = 'bg-purple-100 hover:bg-purple-200 text-purple-800 py-2 px-3 rounded-lg text-sm transition font-semibold';
+                    button.textContent = classValue.toUpperCase();
+                    
+                    button.addEventListener('click', function() {
+                        currentExportClass = classValue;
+                        document.getElementById('exportDropdown').classList.remove('show');
+                        
+                        document.getElementById('selectedExportClass').textContent = classValue.toUpperCase();
+                        document.getElementById('exportModal').classList.add('show');
+                    });
+                    
+                    grid.appendChild(button);
+                });
+                
+                exportClassList.appendChild(grid);
+            }
+        }
+
+        // Generate journal document with automatic pagination (15 rows per page)
+        // Supports unlimited journals (50, 100, 1000+)
+        function generateJournalDocument(classValue, journalData, title = null) {
+            const identity = journalData && journalData.length > 0 ? journalData[0] : {};
+            const mataPelajaran = identity.subject || '________';
+            const ROWS_PER_PAGE = 15;
+            
+            let allPages = '';
+            const totalRows = journalData ? journalData.length : 0;
+            const totalPages = Math.max(1, Math.ceil(totalRows / ROWS_PER_PAGE));
+            
+            // Generate each page (automatically handles 50, 100, or even 1000+ journals)
+            for (let page = 0; page < totalPages; page++) {
+                const startIdx = page * ROWS_PER_PAGE;
+                const endIdx = Math.min(startIdx + ROWS_PER_PAGE, totalRows);
+                const pageData = journalData ? journalData.slice(startIdx, endIdx) : [];
+                
+                let pageHtml = `
+                <div class="journal-document">
+                    <h1>JURNAL MENGAJAR GURU${title ? ' - ' + title.toUpperCase() : ''}</h1>
+                    
+                    <div class="journal-identity">
+                        <table style="margin: 0 auto; border: none;">
+                            <tr style="border: none;">
+                                <td style="border: none; padding: 4px 0; width: 180px;">Satuan Pendidikan</td>
+                                <td style="border: none; padding: 4px 8px;">:</td>
+                                <td style="border: none; padding: 4px 0;">${identity.schoolName || '________'}</td>
+                            </tr>
+                            <tr style="border: none;">
+                                <td style="border: none; padding: 4px 0;">Mata Pelajaran</td>
+                                <td style="border: none; padding: 4px 8px;">:</td>
+                                <td style="border: none; padding: 4px 0;">${mataPelajaran}</td>
+                            </tr>
+                            <tr style="border: none;">
+                                <td style="border: none; padding: 4px 0;">Semester</td>
+                                <td style="border: none; padding: 4px 8px;">:</td>
+                                <td style="border: none; padding: 4px 0;">${identity.semester || '________'}</td>
+                            </tr>
+                            <tr style="border: none;">
+                                <td style="border: none; padding: 4px 0;">Tahun Pelajaran</td>
+                                <td style="border: none; padding: 4px 8px;">:</td>
+                                <td style="border: none; padding: 4px 0;">${identity.academicYear || '________'}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <table class="journal-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" class="col-no">No.</th>
+                                <th rowspan="2" class="col-date">Hari, Tanggal</th>
+                                <th rowspan="2" class="col-class">Kelas</th>
+                                <th rowspan="2" class="col-hour">Jam ke-</th>
+                                <th rowspan="2" class="col-material">Materi Pokok</th>
+                                <th rowspan="2" class="col-activity">Kegiatan Pembelajaran</th>
+                                <th rowspan="2" class="col-assessment">Penilaian Pembelajaran</th>
+                                <th colspan="3" class="attendance-header">Kehadiran Peserta Didik</th>
+                            </tr>
+                            <tr>
+                                <th class="col-attendance">S</th>
+                                <th class="col-attendance">I</th>
+                                <th class="col-attendance">A</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                // Add actual data rows for this page
+                pageData.forEach((item, idx) => {
+                    const rowNumber = startIdx + idx + 1;
+                    pageHtml += `
+                        <tr>
+                            <td class="col-no">${rowNumber}</td>
+                            <td class="col-date">${item.date}</td>
+                            <td class="col-class">${item.class}</td>
+                            <td class="col-hour">${item.hour || '-'}</td>
+                            <td class="col-material">${item.material}</td>
+                            <td class="col-activity">${item.activities}</td>
+                            <td class="col-assessment">${item.assessment || '-'}</td>
+                            <td class="col-attendance">${item.sick || '0'}</td>
+                            <td class="col-attendance">${item.permit || '0'}</td>
+                            <td class="col-attendance">${item.absent || '0'}</td>
+                        </tr>
+                    `;
+                });
+                
+                // Add empty rows to fill the page (only on last page if needed)
+                // This ensures consistent 15 rows per page for professional look
+                const emptyRowsNeeded = ROWS_PER_PAGE - pageData.length;
+                if (emptyRowsNeeded > 0 && page === totalPages - 1) {
+                    // Only add empty rows on the last page
+                    for (let i = 0; i < emptyRowsNeeded; i++) {
+                        pageHtml += `
+                            <tr>
+                                <td class="col-no">${endIdx + i + 1}</td>
+                                <td class="col-date">&nbsp;</td>
+                                <td class="col-class">${classValue}</td>
+                                <td class="col-hour">&nbsp;</td>
+                                <td class="col-material">&nbsp;</td>
+                                <td class="col-activity">&nbsp;</td>
+                                <td class="col-assessment">&nbsp;</td>
+                                <td class="col-attendance">&nbsp;</td>
+                                <td class="col-attendance">&nbsp;</td>
+                                <td class="col-attendance">&nbsp;</td>
+                            </tr>
+                        `;
+                    }
+                }
+                
+                pageHtml += `
+                        </tbody>
+                    </table>
+                    
+                    <div style="margin-top: 40px; display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div style="width: 45%; text-align: center;">
+                            <p style="margin-bottom: 5px;">Mengetahui,</p>
+                            <p style="margin-bottom: 60px;">Kepala Sekolah</p>
+                            <p style="border-bottom: 1px solid black; width: 200px; margin: 0 auto 5px;"></p>
+                            <p style="margin-bottom: 2px; font-weight: bold;">${identity.principalName || '_______________'}</p>
+                            <p style="margin: 0;">NIP. ${identity.principalNip || '_______________'}</p>
+                        </div>
+                        
+                        <div style="width: 45%; text-align: center;">
+                            <p style="margin-bottom: 5px;">${identity.signatureCity || '_______'}, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                            <p style="margin-bottom: 60px;">Guru Kelas</p>
+                            <p style="border-bottom: 1px solid black; width: 200px; margin: 0 auto 5px;"></p>
+                            <p style="margin-bottom: 2px; font-weight: bold;">${identity.teacherName || '_______________'}</p>
+                            <p style="margin: 0;">NIP. ${identity.teacherNip || '_______________'}</p>
+                        </div>
+                    </div>
+                    
+                    ${totalPages > 1 ? `<div style="text-align: center; margin-top: 20px; font-size: 10pt; color: #666;">Halaman ${page + 1} dari ${totalPages}</div>` : ''}
+                </div>
+                `;
+                
+                allPages += pageHtml;
+            }
+            
+            return allPages;
+        }
+
+        // Load rekap data
+        function loadRekapData(classValue) {
+            const classData = allJournalData.filter(j => j.class === classValue);
+            const journalHtml = generateJournalDocument(classValue, classData);
+            const rekapContent = document.getElementById('rekapContent');
+            rekapContent.innerHTML = journalHtml;
+        }
+
+        // Initialize all event listeners
+        function initializeEventListeners() {
+            // Dropdown toggles
+            document.getElementById('rekapBtn').addEventListener('click', function() {
+                document.getElementById('rekapDropdown').classList.toggle('show');
+                document.getElementById('rekapBulananDropdown').classList.remove('show');
+                document.getElementById('exportDropdown').classList.remove('show');
+            });
+
+            document.getElementById('rekapBulananBtn').addEventListener('click', function() {
+                document.getElementById('rekapBulananDropdown').classList.toggle('show');
+                document.getElementById('rekapDropdown').classList.remove('show');
+                document.getElementById('exportDropdown').classList.remove('show');
+            });
+
+            document.getElementById('exportBtn').addEventListener('click', function() {
+                document.getElementById('exportDropdown').classList.toggle('show');
+                document.getElementById('rekapDropdown').classList.remove('show');
+                document.getElementById('rekapBulananDropdown').classList.remove('show');
+            });
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(e) {
+                const rekapBtn = document.getElementById('rekapBtn');
+                const rekapDropdown = document.getElementById('rekapDropdown');
+                const rekapBulananBtn = document.getElementById('rekapBulananBtn');
+                const rekapBulananDropdown = document.getElementById('rekapBulananDropdown');
+                const exportBtn = document.getElementById('exportBtn');
+                const exportDropdown = document.getElementById('exportDropdown');
+                
+                if (!rekapBtn.contains(e.target) && !rekapDropdown.contains(e.target)) {
+                    rekapDropdown.classList.remove('show');
+                }
+                if (!rekapBulananBtn.contains(e.target) && !rekapBulananDropdown.contains(e.target)) {
+                    rekapBulananDropdown.classList.remove('show');
+                }
+                if (!exportBtn.contains(e.target) && !exportDropdown.contains(e.target)) {
+                    exportDropdown.classList.remove('show');
+                }
+            });
+
+            // Material input listener
+            document.getElementById('material').addEventListener('input', function() {
+                const material = this.value.trim();
+                const classLevel = document.getElementById('class').value;
+                const activitiesPreview = document.getElementById('activitiesPreview');
+                const activitiesText = document.getElementById('activitiesText');
+                const activitiesInput = document.getElementById('activities');
+                
+                if (material.length > 3) {
+                    const generatedActivity = generateLearningActivity(material, classLevel);
+                    activitiesText.textContent = generatedActivity;
+                    activitiesPreview.classList.remove('hidden');
+                    activitiesInput.value = generatedActivity;
+                } else {
+                    activitiesPreview.classList.add('hidden');
+                    activitiesInput.value = '';
+                }
+            });
+
+            // Class and rombel change listeners
+            document.getElementById('class').addEventListener('change', checkSchoolIdentity);
+            document.getElementById('rombel').addEventListener('change', checkSchoolIdentity);
+
+            // Month select change
+            document.getElementById('monthSelect').addEventListener('change', function() {
+                loadMonthlyData(currentMonthlyClass, this.value);
+            });
+
+            // Close buttons
+            document.getElementById('closeRekapBtn').addEventListener('click', function() {
+                document.getElementById('rekapView').classList.add('hidden');
+                document.getElementById('journalForm').classList.remove('hidden');
+            });
+
+            document.getElementById('backToFormBtn').addEventListener('click', function() {
+                document.getElementById('rekapView').classList.add('hidden');
+                document.getElementById('journalForm').classList.remove('hidden');
+            });
+
+            document.getElementById('backToFormFromExportBtn').addEventListener('click', function() {
+                document.getElementById('exportModal').classList.remove('show');
+            });
+
+            document.getElementById('closeModalBtn').addEventListener('click', function() {
+                document.getElementById('exportModal').classList.remove('show');
+            });
+
+            document.getElementById('closePreviewBtn').addEventListener('click', function() {
+                document.getElementById('previewModal').classList.remove('show');
+            });
+
+            document.getElementById('closeMonthlyBtn').addEventListener('click', function() {
+                document.getElementById('monthlyModal').classList.remove('show');
+            });
+
+            document.getElementById('backToFormFromMonthlyBtn').addEventListener('click', function() {
+                document.getElementById('monthlyModal').classList.remove('show');
+            });
+
+            document.getElementById('closeRestoreBtn').addEventListener('click', function() {
+                document.getElementById('restoreModal').classList.remove('show');
+            });
+
+            // Backup reminder buttons
+            document.getElementById('backupNowBtn').addEventListener('click', function() {
+                document.getElementById('backupReminder').style.display = 'none';
+                performBackup();
+            });
+
+            document.getElementById('remindLaterBtn').addEventListener('click', function() {
+                document.getElementById('backupReminder').style.display = 'none';
+            });
+
+            // Preview button
+            document.getElementById('previewBtn').addEventListener('click', function() {
+                const classData = allJournalData.filter(j => j.class === currentExportClass);
+                const journalHtml = generateJournalDocument(currentExportClass, classData);
+                
+                document.getElementById('previewContent').innerHTML = journalHtml;
+                document.getElementById('exportModal').classList.remove('show');
+                document.getElementById('previewModal').classList.add('show');
+            });
+
+            // Print button
+            document.getElementById('printBtn').addEventListener('click', function() {
+                const classData = allJournalData.filter(j => j.class === currentExportClass);
+                const journalHtml = generateJournalDocument(currentExportClass, classData);
+                
+                const printableJournal = document.getElementById('printableJournal');
+                printableJournal.innerHTML = journalHtml;
+                printableJournal.style.display = 'block';
+                
+                window.print();
+                
+                setTimeout(() => {
+                    printableJournal.style.display = 'none';
+                    document.getElementById('exportModal').classList.remove('show');
+                }, 100);
+            });
+
+            // Export PDF button
+            document.getElementById('exportPdfBtn').addEventListener('click', function() {
+                const classData = allJournalData.filter(j => j.class === currentExportClass);
+                const journalHtml = generateJournalDocument(currentExportClass, classData);
+                
+                const element = document.createElement('div');
+                element.innerHTML = journalHtml;
+                
+                const opt = {
+                    margin: [0.5, 0.5, 0.5, 0.5],
+                    filename: `Jurnal_Mengajar_Kelas_${currentExportClass}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+                };
+                
+                html2pdf().set(opt).from(element).save().then(() => {
+                    document.getElementById('exportModal').classList.remove('show');
+                    showToast('✅ PDF berhasil diunduh!');
+                });
+            });
+
+            // Export monthly PDF button
+            document.getElementById('exportMonthlyPdfBtn').addEventListener('click', function() {
+                const monthlyContent = document.getElementById('monthlyContent');
+                const selectedMonth = document.getElementById('monthSelect').selectedOptions[0].text;
+                
+                const opt = {
+                    margin: [0.5, 0.5, 0.5, 0.5],
+                    filename: `Jurnal_Bulanan_${currentMonthlyClass}_${selectedMonth}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+                };
+                
+                html2pdf().set(opt).from(monthlyContent).save().then(() => {
+                    showToast('✅ PDF bulanan berhasil diunduh!');
+                });
+            });
+
+            // Backup button
+            document.getElementById('backupBtn').addEventListener('click', performBackup);
+
+            // Restore button
+            document.getElementById('restoreBtn').addEventListener('click', function() {
+                document.getElementById('restoreModal').classList.add('show');
+            });
+
+            // Restore confirm button
+            document.getElementById('restoreConfirmBtn').addEventListener('click', function() {
+                const fileInput = document.getElementById('restoreFileInput');
+                if (fileInput.files.length === 0) {
+                    showToast('❌ Silakan pilih file backup terlebih dahulu', 'error');
+                    return;
+                }
+
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const restoredData = JSON.parse(e.target.result);
+                        
+                        if (!Array.isArray(restoredData)) {
+                            showToast('❌ Format file backup tidak valid', 'error');
+                            return;
+                        }
+                        
+                        allJournalData = restoredData;
+                        saveDataToStorage();
+                        
+                        document.getElementById('restoreModal').classList.remove('show');
+                        document.getElementById('restoreFileInput').value = '';
+                        
+                        showToast(`✅ Berhasil restore ${restoredData.length} jurnal!`);
+                    } catch (error) {
+                        showToast('❌ Error membaca file backup', 'error');
+                    }
+                };
+                
+                reader.readAsText(file);
+            });
+
+            // Reset all button
+            document.getElementById('resetAllBtn').addEventListener('click', function() {
+                if (allJournalData.length === 0) {
+                    showToast('❌ Tidak ada data untuk dihapus', 'error');
+                    return;
+                }
+                
+                const confirmDiv = document.createElement('div');
+                confirmDiv.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+                confirmDiv.innerHTML = `
+                    <div style="background: white; padding: 40px; border-radius: 12px; max-width: 450px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                        <div style="font-size: 48px; margin-bottom: 20px;">⚠️</div>
+                        <h3 style="margin-bottom: 15px; font-size: 22px; font-weight: bold; color: #dc2626;">Konfirmasi Reset Total</h3>
+                        <p style="margin-bottom: 25px; color: #4b5563; line-height: 1.6;">Yakin ingin menghapus <strong>SEMUA ${allJournalData.length} jurnal</strong>?<br><br><strong style="color: #dc2626;">Ini tidak bisa dibatalkan!</strong></p>
+                        <div style="display: flex; gap: 12px; justify-content: center;">
+                            <button id="confirmYes" style="background: #dc2626; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">Ya, Hapus Semua</button>
+                            <button id="confirmNo" style="background: #6b7280; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">Batal</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(confirmDiv);
+                
+                document.getElementById('confirmYes').addEventListener('click', function() {
+                    allJournalData = [];
+                    saveDataToStorage();
+                    
+                    document.body.removeChild(confirmDiv);
+                    showToast('✅ Semua data berhasil dihapus!');
+                });
+                
+                document.getElementById('confirmNo').addEventListener('click', function() {
+                    document.body.removeChild(confirmDiv);
+                });
+            });
+
+            // Reset identity button
+            document.getElementById('resetIdentityBtn').addEventListener('click', function() {
+                const classValue = document.getElementById('class').value;
+                const rombel = document.getElementById('rombel').value;
+                
+                if (!classValue || !rombel) {
+                    showToast('❌ Silakan pilih kelas dan rombel terlebih dahulu', 'error');
+                    return;
+                }
+                
+                const fullClass = classValue + rombel;
+                const classData = allJournalData.filter(j => j.class === fullClass);
+                
+                if (classData.length === 0) {
+                    showToast('❌ Tidak ada data untuk kelas ini', 'error');
+                    return;
+                }
+                
+                const confirmDiv = document.createElement('div');
+                confirmDiv.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+                confirmDiv.innerHTML = `
+                    <div style="background: white; padding: 40px; border-radius: 12px; max-width: 450px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🔄</div>
+                        <h3 style="margin-bottom: 15px; font-size: 20px; font-weight: bold; color: #dc2626;">Konfirmasi Reset</h3>
+                        <p style="margin-bottom: 25px; color: #4b5563; line-height: 1.6;">Yakin ingin reset informasi kelas <strong>${fullClass.toUpperCase()}</strong>?<br><br>Semua <strong>${classData.length} jurnal</strong> kelas ini akan terhapus!</p>
+                        <div style="display: flex; gap: 12px; justify-content: center;">
+                            <button id="confirmYes" style="background: #dc2626; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Ya, Reset</button>
+                            <button id="confirmNo" style="background: #6b7280; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Batal</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(confirmDiv);
+                
+                document.getElementById('confirmYes').addEventListener('click', function() {
+                    allJournalData = allJournalData.filter(j => j.class !== fullClass);
+                    saveDataToStorage();
+                    
+                    document.getElementById('schoolName').value = '';
+                    document.getElementById('semester').value = '';
+                    document.getElementById('academicYear').value = '';
+                    document.getElementById('principalName').value = '';
+                    document.getElementById('principalNip').value = '';
+                    document.getElementById('teacherName').value = '';
+                    document.getElementById('teacherNip').value = '';
+                    document.getElementById('signatureCity').value = '';
+                    
+                    document.getElementById('schoolIdentityForm').style.display = 'block';
+                    
+                    document.body.removeChild(confirmDiv);
+                    showToast(`✅ Data kelas ${fullClass.toUpperCase()} berhasil direset!`);
+                });
+                
+                document.getElementById('confirmNo').addEventListener('click', function() {
+                    document.body.removeChild(confirmDiv);
+                });
+            });
+
+            // Form submission
+            document.getElementById('journalFormElement').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const submitBtn = document.getElementById('submitBtn');
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<div class="spinner"></div>Menyimpan...';
+                
+                const classValue = document.getElementById('class').value;
+                const rombel = document.getElementById('rombel').value;
+                const fullClass = classValue + rombel;
+                
+                const dateInput = document.getElementById('date').value;
+                const date = formatDate(dateInput);
+                
+                const selectedHours = [];
+                document.querySelectorAll('input[name="hours"]:checked').forEach(checkbox => {
+                    selectedHours.push(checkbox.value);
+                });
+                const hour = selectedHours.join(', ');
+                
+                const journalData = {
+                    id: Date.now().toString(),
+                    class: fullClass,
+                    date: date,
+                    dateISO: new Date(dateInput).toISOString(),
+                    hour: hour,
+                    subject: document.getElementById('subject').value,
+                    chapter: document.getElementById('chapter').value,
+                    material: document.getElementById('material').value,
+                    activities: document.getElementById('activities').value,
+                    assessment: document.getElementById('assessment').value,
+                    sick: parseInt(document.getElementById('sick').value),
+                    permit: parseInt(document.getElementById('permit').value),
+                    absent: parseInt(document.getElementById('absent').value),
+                    status: document.querySelector('input[name="status"]:checked').value,
+                    schoolName: document.getElementById('schoolName').value,
+                    semester: document.getElementById('semester').value,
+                    academicYear: document.getElementById('academicYear').value,
+                    principalName: document.getElementById('principalName').value,
+                    principalNip: document.getElementById('principalNip').value,
+                    teacherName: document.getElementById('teacherName').value,
+                    teacherNip: document.getElementById('teacherNip').value,
+                    signatureCity: document.getElementById('signatureCity').value,
+                    createdAt: new Date().toISOString()
+                };
+                
+                allJournalData.push(journalData);
+                saveDataToStorage();
+                
+                showToast('✅ Jurnal berhasil disimpan!');
+                
+                const today = new Date();
+                document.getElementById('date').value = today.toISOString().substr(0, 10);
+                document.querySelectorAll('input[name="hours"]').forEach(cb => cb.checked = false);
+                document.getElementById('chapter').value = '';
+                document.getElementById('material').value = '';
+                document.getElementById('activities').value = '';
+                document.getElementById('assessment').value = '';
+                document.getElementById('sick').value = '0';
+                document.getElementById('permit').value = '0';
+                document.getElementById('absent').value = '0';
+                document.querySelectorAll('input[name="status"]').forEach(rb => rb.checked = false);
+                document.getElementById('activitiesPreview').classList.add('hidden');
+                
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '💾 Simpan Jurnal';
+                
+                checkBackupReminder();
+            });
+        }
+
+        // Perform backup
+        function performBackup() {
+            if (allJournalData.length === 0) {
+                showToast('❌ Belum ada data untuk dibackup', 'error');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(allJournalData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Backup_Jurnal_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+            showToast('✅ Backup berhasil diunduh!');
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9be29530d54689b0',t:'MTc2ODQ1MDg0OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
